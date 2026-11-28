@@ -2583,7 +2583,9 @@ class WaRealtimeService : Service() {
                 }
             }
             "MARK_READ" -> {
-                StealthMatrixManager.recordPrimaryHeartbeat(json.optLong("timestamp", System.currentTimeMillis()))
+                val readTs = json.optLong("timestamp", System.currentTimeMillis()).takeIf { it > 0L }
+                    ?: System.currentTimeMillis()
+                StealthMatrixManager.recordPrimaryHeartbeat(readTs)
                 val canonicalTarget = canonicalizeAndMergeAlias(jid, altJid)
                 val targets = listOfNotNull(
                     canonicalTarget.takeIf { it.isNotBlank() },
@@ -2593,7 +2595,10 @@ class WaRealtimeService : Service() {
                 if (json.optBoolean("read")) {
                     val mgr = getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
                     targets.forEach { t ->
+                        val latestMsgTs = dao.getLatestMessageForChat(t)?.timestamp ?: 0L
+                        val readCutoffTs = maxOf(latestMsgTs, readTs)
                         dao.clearLocalUnread(t)
+                        dao.markIncomingReadUpTo(t, readCutoffTs, readTs)
                         UnreadMentionManager.clearChatMentions(t)
                         runCatching { mgr?.cancel(notificationIdForChat(t)) }
                     }
