@@ -56,6 +56,12 @@ enum class AntiCallMode(
     val badgeLabel: String
 ) {
     OFF("OFF", "Anti-Call Off", "Receive incoming WhatsApp calls normally", ""),
+    SILENCE_UNSAVED(
+        "SILENCE_UNSAVED",
+        "Silence Unknown Callers",
+        "Quietly silence calls from unsaved numbers without declining; saved contacts ring normally",
+        "SILENCE UNKNOWN"
+    ),
     SILENCE_ALL(
         "SILENCE_ALL",
         "Silence All Calls",
@@ -72,7 +78,7 @@ enum class AntiCallMode(
         "REJECT_UNSAVED",
         "Auto-Decline Unknown Callers",
         "Automatically decline calls from unsaved numbers; saved contacts ring normally",
-        "UNKNOWN ONLY"
+        "DECLINE UNKNOWN"
     );
 
     companion object {

@@ -234,6 +234,18 @@ class CallingEnginePolicyTest {
         )
         assertEquals(
             IncomingCallPolicyAction.SILENCE,
+            resolveIncomingAntiCallAction(com.wa.beastclient.domain.stealth.AntiCallMode.SILENCE_UNSAVED, isSavedContact = false)
+        )
+        assertEquals(
+            IncomingCallPolicyAction.ALLOW,
+            resolveIncomingAntiCallAction(com.wa.beastclient.domain.stealth.AntiCallMode.SILENCE_UNSAVED, isSavedContact = true)
+        )
+        assertEquals(
+            com.wa.beastclient.domain.stealth.AntiCallMode.SILENCE_UNSAVED,
+            com.wa.beastclient.domain.stealth.AntiCallMode.fromStorageKey("SILENCE_UNSAVED")
+        )
+        assertEquals(
+            IncomingCallPolicyAction.SILENCE,
             resolveIncomingAntiCallAction(com.wa.beastclient.domain.stealth.AntiCallMode.SILENCE_ALL, isSavedContact = true)
         )
         assertEquals(

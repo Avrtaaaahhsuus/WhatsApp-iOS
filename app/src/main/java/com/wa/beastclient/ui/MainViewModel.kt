@@ -740,7 +740,51 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setAntiCallMode(mode: com.wa.beastclient.domain.stealth.AntiCallMode) {
+        val prev = StealthMatrixManager.config.value.antiCallMode
         StealthMatrixManager.updateConfig { it.copy(antiCallMode = mode) }
+        if (!StealthMatrixManager.config.value.offlineMode) {
+            val targetCallAdd = when {
+                mode == com.wa.beastclient.domain.stealth.AntiCallMode.SILENCE_UNSAVED -> "known"
+                prev == com.wa.beastclient.domain.stealth.AntiCallMode.SILENCE_UNSAVED &&
+                    mode == com.wa.beastclient.domain.stealth.AntiCallMode.OFF -> "all"
+                else -> null
+            }
+            if (targetCallAdd != null) {
+                viewModelScope.launch {
+                    WaRealtimeService.updateAccountPrivacySetting("calladd", targetCallAdd)
+                }
+            }
+        }
+    }
+
+    fun setSilenceUnknownCallers(enabled: Boolean) {
+        val currentMode = StealthMatrixManager.config.value.antiCallMode
+        if (enabled) {
+            StealthMatrixManager.updateConfig {
+                it.copy(antiCallMode = com.wa.beastclient.domain.stealth.AntiCallMode.SILENCE_UNSAVED)
+            }
+        } else if (currentMode == com.wa.beastclient.domain.stealth.AntiCallMode.SILENCE_UNSAVED) {
+            StealthMatrixManager.updateConfig {
+                it.copy(antiCallMode = com.wa.beastclient.domain.stealth.AntiCallMode.OFF)
+            }
+        }
+        if (!StealthMatrixManager.config.value.offlineMode) {
+            viewModelScope.launch {
+                WaRealtimeService.updateAccountPrivacySetting("calladd", if (enabled) "known" else "all")
+                    .onSuccess {
+                        showToast(
+                            if (enabled) "Silence Unknown Callers enabled across your WhatsApp account"
+                            else "Silence Unknown Callers turned off"
+                        )
+                    }
+                    .onFailure {
+                        showToast(
+                            if (enabled) "Silencing unknown callers in Wupp (WhatsApp account sync pending)"
+                            else "Turned off in Wupp (WhatsApp account sync failed)"
+                        )
+                    }
+            }
+        }
     }
 
     fun setFontStyle(style: com.wa.beastclient.ui.theme.WuppFontStyle) {
@@ -2499,6 +2543,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     suspend fun setAccountPrivacy(category: String, value: String) =
         WaRealtimeService.updateAccountPrivacySetting(category, value)
+            .onSuccess {
+                if (category.equals("calladd", ignoreCase = true)) {
+                    val enabled = value.equals("known", ignoreCase = true)
+                    StealthMatrixManager.updateConfig { cfg ->
+                        when {
+                            enabled && cfg.antiCallMode == com.wa.beastclient.domain.stealth.AntiCallMode.OFF ->
+                                cfg.copy(antiCallMode = com.wa.beastclient.domain.stealth.AntiCallMode.SILENCE_UNSAVED)
+                            !enabled && cfg.antiCallMode == com.wa.beastclient.domain.stealth.AntiCallMode.SILENCE_UNSAVED ->
+                                cfg.copy(antiCallMode = com.wa.beastclient.domain.stealth.AntiCallMode.OFF)
+                            else -> cfg
+                        }
+                    }
+                }
+            }
             .onFailure { showToast(it.message ?: "Failed to update privacy setting") }
 
     suspend fun setDefaultDisappearingTimer(seconds: Int) =
