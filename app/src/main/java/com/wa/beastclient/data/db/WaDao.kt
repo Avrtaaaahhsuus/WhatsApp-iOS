@@ -705,6 +705,25 @@ interface WaDao {
 
     @Query(
         """
+        SELECT id FROM messages
+        WHERE chat_jid = :chatJid
+          AND is_from_me = 0
+          AND msg_type != 'SYSTEM'
+          AND NOT (
+              msg_type = 'UNKNOWN'
+              AND body = ''
+              AND (local_media_path IS NULL OR local_media_path = '')
+              AND is_view_once = 0
+              AND is_deleted_by_sender = 0
+          )
+        ORDER BY timestamp DESC, rowid DESC
+        LIMIT :limit
+        """
+    )
+    suspend fun getRecentVisibleIncomingIds(chatJid: String, limit: Int): List<String>
+
+    @Query(
+        """
         SELECT * FROM messages
         WHERE chat_jid = :chatJid
           AND msg_type IN ('PTT', 'AUDIO')

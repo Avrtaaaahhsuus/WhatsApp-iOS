@@ -386,6 +386,11 @@ fun ChatScreen(
             viewModel.setActiveChat(null)
         }
     }
+    DisposableEffect(chatJid) {
+        onDispose {
+            viewModel.clearUnreadDivider(chatJid)
+        }
+    }
 
     val chat by remember(chatJid) { viewModel.observeChat(chatJid) }.collectAsState(initial = null)
     val contact by remember(chatJid) { viewModel.observeContact(chatJid) }.collectAsState(initial = null)
@@ -740,6 +745,48 @@ fun ChatScreen(
             }
         }
     }
+    val activeUnreadDivider by viewModel.activeUnreadDivider.collectAsState()
+    val chatUnreadDivider = activeUnreadDivider?.takeIf { it.chatJid == chatJid }
+    var didScrollToUnreadDivider by remember(chatJid) { mutableStateOf(false) }
+    LaunchedEffect(chatJid, chatUnreadDivider?.firstUnreadMessageId, pagedItems.itemCount) {
+        val divider = chatUnreadDivider ?: return@LaunchedEffect
+        if (didScrollToUnreadDivider || pagedItems.itemCount <= 0) return@LaunchedEffect
+        if (unreadMentionsForChat.isNotEmpty()) {
+            didScrollToUnreadDivider = true
+            return@LaunchedEffect
+        }
+        val targetId = divider.firstUnreadMessageId
+        var foundIdx = findLoadedQuotedItemIndex(pagedItems.itemSnapshotList, targetId)
+        var step = 0
+        while (foundIdx < 0 && step < 25) {
+            val prevCount = pagedItems.itemCount
+            if (prevCount > 0) {
+                pagedItems[prevCount - 1]
+            }
+            withTimeoutOrNull(1500L) {
+                snapshotFlow { pagedItems.itemSnapshotList to pagedItems.loadState.append }
+                    .first { (snap, appendState) ->
+                        findLoadedQuotedItemIndex(snap, targetId) >= 0 ||
+                            snap.size > prevCount ||
+                            (appendState is LoadState.NotLoading && appendState.endOfPaginationReached)
+                    }
+            }
+            foundIdx = findLoadedQuotedItemIndex(pagedItems.itemSnapshotList, targetId)
+            if (foundIdx >= 0) break
+            val appendState = pagedItems.loadState.append
+            if (appendState is LoadState.NotLoading &&
+                appendState.endOfPaginationReached &&
+                pagedItems.itemCount == prevCount
+            ) {
+                break
+            }
+            step++
+        }
+        didScrollToUnreadDivider = true
+        if (foundIdx >= 0) {
+            listState.scrollToItem(foundIdx)
+        }
+    }
     var initialUnreadCount by remember(chatJid) { mutableStateOf<Int?>(null) }
     LaunchedEffect(chatJid, chat?.unreadCount) {
         if (initialUnreadCount == null && chat != null) {
@@ -762,9 +809,18 @@ fun ChatScreen(
         lastLatestMsgId = newest.id
         if (prevId == null) {
             val firstUnreadMention = unreadMentionsForChat.firstOrNull()
-            val unread = initialUnreadCount ?: chat?.unreadCount ?: 0
+            val unread = chatUnreadDivider?.unreadCount ?: initialUnreadCount ?: chat?.unreadCount ?: 0
             if (firstUnreadMention != null && pagedItems.itemCount > 0) {
                 jumpToMentionMessage(firstUnreadMention.messageId)
+            } else if (chatUnreadDivider != null && pagedItems.itemCount > 0) {
+                val immediateIdx = findLoadedQuotedItemIndex(
+                    pagedItems.itemSnapshotList,
+                    chatUnreadDivider.firstUnreadMessageId
+                )
+                if (immediateIdx >= 0) {
+                    didScrollToUnreadDivider = true
+                    listState.scrollToItem(immediateIdx)
+                }
             } else if (unread > 1 && pagedItems.itemCount > 0) {
                 val targetIndex = (unread - 1).coerceIn(0, pagedItems.itemCount - 1)
                 listState.scrollToItem(targetIndex)
@@ -2169,7 +2225,11 @@ fun ChatScreen(
                             if (showDateHeader && msg.timestamp > 0L) {
                                 DateHeaderPill(timestamp = msg.timestamp)
                             }
-                            Spacer(modifier = Modifier.height(if (isFirstInCluster || showDateHeader) 5.dp else 1.5.dp))
+                            val unreadDividerForMsg = chatUnreadDivider?.takeIf { it.firstUnreadMessageId == msg.id }
+                            if (unreadDividerForMsg != null) {
+                                UnreadMessagesDividerPill(unreadCount = unreadDividerForMsg.unreadCount)
+                            }
+                            Spacer(modifier = Modifier.height(if (isFirstInCluster || showDateHeader || unreadDividerForMsg != null) 5.dp else 1.5.dp))
 
                             if (msg.msgType == "SYSTEM") {
                                 SystemNoticePill(text = msg.body)
@@ -7167,6 +7227,39 @@ private fun DateHeaderPill(timestamp: Long) {
                 color = colors.textSecondary,
                 fontSize = 11.5.sp,
                 fontWeight = FontWeight.Medium
+            )
+        }
+    }
+}
+
+@Composable
+private fun UnreadMessagesDividerPill(unreadCount: Int) {
+    val colors = LocalWaColors.current
+    val bandBg = if (colors.isDark) Color(0x4D0B141A) else Color(0x33D9E6EE)
+    val pillBg = if (colors.isDark) Color(0xEB151E24) else Color(0xF5FFFFFF)
+    val pillBorder = if (colors.isDark) Color.White.copy(alpha = 0.11f) else Color.Black.copy(alpha = 0.08f)
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 6.dp)
+            .background(bandBg)
+            .padding(vertical = 7.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .clip(CircleShape)
+                .background(pillBg)
+                .border(0.7.dp, pillBorder, CircleShape)
+                .padding(horizontal = 16.dp, vertical = 5.dp)
+        ) {
+            Text(
+                text = WaRealtimeService.formatUnreadDividerLabel(unreadCount),
+                color = colors.textPrimary,
+                fontSize = 12.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                softWrap = false
             )
         }
     }

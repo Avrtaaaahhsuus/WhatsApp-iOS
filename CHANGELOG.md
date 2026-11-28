@@ -2,14 +2,17 @@
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-11-28
+
 ### ✨ Features
-- Added a one-tap **Silence Unknown Callers** switch in **Settings → Calls** (plus a matching Anti-Call mode) that syncs with WhatsApp's official setting and quietly silences unsaved callers without declining them.
+- Added an `"X unread messages"` divider above the first unread message when opening a chat, automatically scrolled into view and cleared on exit (#242).
 - Added a green `@` badge in the chat list for unread group mentions (including muted groups and `@everyone`), with jump-to-mention and a floating `@` button inside the chat (#247).
+- Added a one-tap **Silence Unknown Callers** switch in **Settings → Calls** (plus a matching Anti-Call mode) that syncs with WhatsApp's official setting and quietly silences unsaved callers without declining them.
 
 ### 🛠️ Fixes
-- Synced local message read state when chats are marked read on official WhatsApp and updated Ghost Mode descriptions to reflect passive background behavior (#260).
-- Fixed deleted status viewer and full-screen media headers breaking into vertical one-letter-per-line text and overlapping content (#246).
 - Fixed group Message Info, reactions, group member lists, and other screens showing raw numeric IDs instead of contact names or phone numbers (#248).
+- Fixed deleted status viewer and full-screen media headers breaking into vertical one-letter-per-line text and overlapping content (#246).
+- Synced local message read state when chats are marked read on official WhatsApp and updated Ghost Mode descriptions to reflect passive background behavior (#260).
 
 ## [0.3.11] - 2026-11-27
 
