@@ -5607,7 +5607,7 @@ private fun ToolsVaultTab(
                 matchesSearch("privacy mode", "hide contact names", "hide profile pictures", "dp", "avatar", "names")
             )
         val showCallingSection = showCategory(SettingsCategory.CALLS) && (
-            matchesSearch("calling", "voip", "voice", "video", "always ready", "smart warm", "official", "ring", "anti-call", "record", "pip", "swap", "flip", "preview", "layout")
+            matchesSearch("calling", "voip", "voice", "video", "always ready", "smart warm", "official", "ring", "silence", "unknown", "unsaved", "callers", "anti-call", "record", "pip", "swap", "flip", "preview", "layout")
             )
         val showVaultsSection = showCategory(SettingsCategory.MEDIA) && (
             matchesSearch("deleted", "edited", "history", "vault", "call recordings", "view once", "sticker studio")
@@ -6053,6 +6053,20 @@ private fun ToolsVaultTab(
                                 com.wa.beastclient.core.calling.CallStateManager.onConfigChanged(
                                     com.wa.beastclient.domain.stealth.StealthMatrixManager.config.value
                                 )
+                            }
+                        )
+                        ExpressiveSegmentedSwitchRow(
+                            icon = Icons.Rounded.NotificationsOff,
+                            title = "Silence Unknown Callers",
+                            subtitle = "Quietly silence unsaved numbers without declining; saved contacts ring normally",
+                            checked = stealth.antiCallMode == AntiCallMode.SILENCE_UNSAVED,
+                            position = ExpressiveSegmentPosition.MIDDLE,
+                            onInfoClick = {
+                                infoDialogContent = "Silence Unknown Callers" to
+                                    "Enables WhatsApp's official Silence Unknown Callers setting across your account together with Wupp's local filter. Unsaved callers never ring or pop up and are never declined or shown as unavailable; saved contacts ring normally."
+                            },
+                            onCheckedChange = { enabled ->
+                                viewModel.setSilenceUnknownCallers(enabled)
                             }
                         )
                         ExpressiveSegmentedActionRow(

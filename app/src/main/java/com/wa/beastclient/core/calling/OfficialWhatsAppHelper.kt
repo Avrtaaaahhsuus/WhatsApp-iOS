@@ -56,6 +56,8 @@ internal fun resolveIncomingAntiCallAction(
     isSavedContact: Boolean
 ): IncomingCallPolicyAction = when (antiCallMode) {
     AntiCallMode.OFF -> IncomingCallPolicyAction.ALLOW
+    AntiCallMode.SILENCE_UNSAVED ->
+        if (isSavedContact) IncomingCallPolicyAction.ALLOW else IncomingCallPolicyAction.SILENCE
     AntiCallMode.SILENCE_ALL -> IncomingCallPolicyAction.SILENCE
     AntiCallMode.REJECT_ALL -> IncomingCallPolicyAction.REJECT
     AntiCallMode.REJECT_UNSAVED ->

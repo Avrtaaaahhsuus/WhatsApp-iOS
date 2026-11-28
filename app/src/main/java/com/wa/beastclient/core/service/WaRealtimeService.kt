@@ -2730,10 +2730,18 @@ class WaRealtimeService : Service() {
             peerChat?.name?.takeIf { it.isNotBlank() }
         ).firstOrNull().orEmpty()
         val avatarPath = peerChat?.avatarPath ?: callerChat?.avatarPath
-        val isSavedContact = listOf(callerJid, rawAltJid, chatJid)
-            .filter { it.isNotBlank() }
-            .distinct()
-            .any { jid -> dao.getContact(jid)?.isSaved == true }
+        val callerAliases = buildList {
+            if (callerJid.isNotBlank()) add(callerJid)
+            if (rawAltJid.isNotBlank()) add(rawAltJid)
+            if (chatJid.isNotBlank() && !chatJid.endsWith("@g.us")) add(chatJid)
+            if (callerJid.isNotBlank()) addAll(findKnownAliasesFor(applicationContext, callerJid))
+        }.distinct()
+        val isSavedContact = callerAliases.any { jid -> dao.getContact(jid)?.isSaved == true } ||
+            DeviceContactFallbackResolver.hasSavedPhonebookContact(
+                applicationContext,
+                callerJid.ifBlank { chatJid },
+                rawAltJid
+            )
 
         CallStateManager.onGoIncomingCall(
             callId = callId,

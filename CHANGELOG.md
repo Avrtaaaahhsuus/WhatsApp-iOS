@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### ✨ Features
+- Added a one-tap **Silence Unknown Callers** switch in **Settings → Calls** (plus a matching Anti-Call mode) that syncs with WhatsApp's official setting and quietly silences unsaved callers without declining them.
 - Added a green `@` badge in the chat list for unread group mentions (including muted groups and `@everyone`), with jump-to-mention and a floating `@` button inside the chat (#247).
 
 ### 🛠️ Fixes
