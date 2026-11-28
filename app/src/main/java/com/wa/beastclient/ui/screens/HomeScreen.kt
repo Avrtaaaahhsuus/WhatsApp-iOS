@@ -5831,7 +5831,7 @@ private fun ToolsVaultTab(
                             position = ExpressiveSegmentPosition.MIDDLE,
                             onInfoClick = {
                                 infoDialogContent = "Ghost Mode (Freeze Last Seen)" to
-                                    "Hides your online status and freezes your last seen. Automatically unfreezes safely when sending."
+                                    "Keeps your online status, typing indicator, and last seen hidden even when you send messages. Because Wupp stays passive in the background, senders may see a single tick if your official WhatsApp app is offline."
                             },
                             onCheckedChange = {
                                 viewModel.updateGlobalStealth { c -> c.copy(ghostPresence = it) }
@@ -5845,7 +5845,7 @@ private fun ToolsVaultTab(
                             position = ExpressiveSegmentPosition.MIDDLE,
                             onInfoClick = {
                                 infoDialogContent = "Outbound Activity Confirmation" to
-                                    "Prompts before unfreezing last seen when sending messages, media, or reactions while Ghost Mode is active."
+                                    "Asks for confirmation before sending messages, media, or reactions while Ghost Mode is active."
                             },
                             onCheckedChange = {
                                 viewModel.updateGlobalStealth { c -> c.copy(ghostOutboundGuardPrompt = it) }

@@ -5367,10 +5367,10 @@ fun ChatScreen(
             containerColor = colors.elevatedBar,
             titleContentColor = colors.textPrimary,
             textContentColor = colors.textSecondary,
-            title = { Text("Unfreeze Last Seen?", fontWeight = FontWeight.SemiBold) },
+            title = { Text("Send in Ghost Mode?", fontWeight = FontWeight.SemiBold) },
             text = {
                 Text(
-                    "Ghost Mode (Frozen Last Seen) is active. Sending will temporarily unfreeze your last seen timestamp so WhatsApp accepts the action, and then safely re-freeze it after 1.5 seconds.",
+                    "Ghost Mode is active. Wupp will keep your online status and last seen hidden, though sending a message still creates activity in this chat. Continue?",
                     fontSize = 14.sp
                 )
             },
@@ -5382,7 +5382,7 @@ fun ChatScreen(
                         act?.invoke()
                     }
                 ) {
-                    Text("Unfreeze & Send", color = colors.brightGreen, fontWeight = FontWeight.Bold)
+                    Text("Send anyway", color = colors.brightGreen, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
