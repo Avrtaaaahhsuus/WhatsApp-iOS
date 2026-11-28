@@ -566,7 +566,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    val activeUnreadDivider: StateFlow<WaRealtimeService.UnreadDividerState?> =
+    val activeUnreadDivider: StateFlow<com.wa.beastclient.core.service.UnreadDividerState?> =
         WaRealtimeService.activeUnreadDivider
 
     fun setActiveChat(chatJid: String?) {

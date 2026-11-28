@@ -24,7 +24,7 @@ class UnreadDividerPolicyTest {
             recentVisibleIncomingIdsDesc = recentDesc
         )
         assertEquals(
-            WaRealtimeService.UnreadDividerState(
+            UnreadDividerState(
                 chatJid = "15551234567@s.whatsapp.net",
                 unreadCount = 1,
                 firstUnreadMessageId = "m_newest"
@@ -38,7 +38,7 @@ class UnreadDividerPolicyTest {
             recentVisibleIncomingIdsDesc = recentDesc
         )
         assertEquals(
-            WaRealtimeService.UnreadDividerState(
+            UnreadDividerState(
                 chatJid = "120363011122233344@g.us",
                 unreadCount = 3,
                 firstUnreadMessageId = "m_oldest"
@@ -57,7 +57,7 @@ class UnreadDividerPolicyTest {
             recentVisibleIncomingIdsDesc = recentDesc
         )
         assertEquals(
-            WaRealtimeService.UnreadDividerState(
+            UnreadDividerState(
                 chatJid = "15551234567@s.whatsapp.net",
                 unreadCount = 2,
                 firstUnreadMessageId = "m_1"

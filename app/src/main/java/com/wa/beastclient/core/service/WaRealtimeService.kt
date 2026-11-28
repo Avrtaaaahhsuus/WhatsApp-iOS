@@ -86,6 +86,12 @@ data class BridgeStatus(
     val lastError: String? = null
 )
 
+data class UnreadDividerState(
+    val chatJid: String,
+    val unreadCount: Int,
+    val firstUnreadMessageId: String
+)
+
 /**
  * Resolves the UI message type and bridge upload wire mode for outbound attachments.
  * Images and videos remain native IMAGE/VIDEO messages even when [OutboundQualityMode.ORIGINAL]
@@ -2868,12 +2874,6 @@ class WaRealtimeService : Service() {
         internal val persistedLidToPn = ConcurrentHashMap<String, String>()
         @Volatile
         private var aliasesLoaded = false
-
-        data class UnreadDividerState(
-            val chatJid: String,
-            val unreadCount: Int,
-            val firstUnreadMessageId: String
-        )
 
         private val _activeUnreadDivider = MutableStateFlow<UnreadDividerState?>(null)
         val activeUnreadDivider: StateFlow<UnreadDividerState?> = _activeUnreadDivider.asStateFlow()
