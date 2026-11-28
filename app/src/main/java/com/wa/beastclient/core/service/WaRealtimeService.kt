@@ -2869,6 +2869,44 @@ class WaRealtimeService : Service() {
         @Volatile
         private var aliasesLoaded = false
 
+        data class UnreadDividerState(
+            val chatJid: String,
+            val unreadCount: Int,
+            val firstUnreadMessageId: String
+        )
+
+        private val _activeUnreadDivider = MutableStateFlow<UnreadDividerState?>(null)
+        val activeUnreadDivider: StateFlow<UnreadDividerState?> = _activeUnreadDivider.asStateFlow()
+
+        internal fun resolveUnreadDividerState(
+            chatJid: String,
+            unreadCount: Int,
+            recentVisibleIncomingIdsDesc: List<String>
+        ): UnreadDividerState? {
+            val cleanChat = chatJid.trim()
+            if (cleanChat.isEmpty() || unreadCount <= 0 || recentVisibleIncomingIdsDesc.isEmpty()) return null
+            val clampedCount = minOf(unreadCount, recentVisibleIncomingIdsDesc.size)
+            val firstUnreadId = recentVisibleIncomingIdsDesc[clampedCount - 1].trim()
+            if (firstUnreadId.isEmpty()) return null
+            return UnreadDividerState(
+                chatJid = cleanChat,
+                unreadCount = clampedCount,
+                firstUnreadMessageId = firstUnreadId
+            )
+        }
+
+        internal fun formatUnreadDividerLabel(unreadCount: Int): String {
+            val count = unreadCount.coerceAtLeast(1)
+            return if (count == 1) "1 unread message" else "$count unread messages"
+        }
+
+        fun clearUnreadDivider(chatJid: String? = null) {
+            val current = _activeUnreadDivider.value ?: return
+            if (chatJid == null || current.chatJid == chatJid) {
+                _activeUnreadDivider.value = null
+            }
+        }
+
         internal fun shouldAutoMarkChatRead(
             activeChatJid: String?,
             targetChatJid: String,
@@ -3540,6 +3578,22 @@ class WaRealtimeService : Service() {
             }
             companionScope.launch {
                 val dao = WaUiDatabase.getInstance(appCtx).waDao()
+                val chatBeforeRead = dao.getChat(chatJid)
+                val unreadBeforeOpen = chatBeforeRead?.unreadCount ?: 0
+                val existingDivider = _activeUnreadDivider.value
+                if (unreadBeforeOpen > 0) {
+                    val recentIncomingIds = dao.getRecentVisibleIncomingIds(
+                        chatJid,
+                        unreadBeforeOpen.coerceAtMost(500)
+                    )
+                    _activeUnreadDivider.value = resolveUnreadDividerState(
+                        chatJid = chatJid,
+                        unreadCount = unreadBeforeOpen,
+                        recentVisibleIncomingIdsDesc = recentIncomingIds
+                    )
+                } else if (existingDivider?.chatJid != chatJid) {
+                    _activeUnreadDivider.value = null
+                }
                 val offline = StealthMatrixManager.config.value.offlineMode
                 val privacy = StealthMatrixManager.getEffectivePrivacy(dao, chatJid)
                 if (privacy.sendReadReceipts && !offline) {
@@ -5513,6 +5567,7 @@ class WaRealtimeService : Service() {
                 sentStatusReceiptIds.clear()
                 _announceLockedGroups.value = emptySet()
                 activeChatJid.value = null
+                _activeUnreadDivider.value = null
                 terminalSyncHalted = false
                 rateLimitedUntilElapsedMs = 0L
                 _downloadingMediaIds.value = emptySet()

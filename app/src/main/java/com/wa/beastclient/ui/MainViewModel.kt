@@ -566,11 +566,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    val activeUnreadDivider: StateFlow<WaRealtimeService.UnreadDividerState?> =
+        WaRealtimeService.activeUnreadDivider
+
     fun setActiveChat(chatJid: String?) {
         WaRealtimeService.activeChatJid.value = chatJid
         if (!chatJid.isNullOrBlank()) {
             WaRealtimeService.onChatOpened(appContext, chatJid)
         }
+    }
+
+    fun clearUnreadDivider(chatJid: String? = null) {
+        WaRealtimeService.clearUnreadDivider(chatJid)
     }
 
     val downloadingMediaIds: StateFlow<Set<String>> = WaRealtimeService.downloadingMediaIds
